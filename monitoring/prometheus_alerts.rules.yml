@@ -1,0 +1,51 @@
+groups:
+- name: uds-api-alerts
+  rules:
+
+  - alert: UdsApiHighErrorRate
+    expr: |
+      sum(rate(http_requests_total{service="uds-api",status=~"5.."}[5m]))
+      /
+      sum(rate(http_requests_total{service="uds-api"}[5m]))
+      > 0.05
+    for: 5m
+    labels:
+      severity: critical
+    annotations:
+      summary: "Alta taxa de erros 5xx no uds-api"
+      description: "Mais de 5% das requisições do uds-api estão retornando erro 5xx nos últimos 5 minutos."
+
+  - alert: UdsApiHighLatency
+    expr: |
+      histogram_quantile(0.95,
+        sum(rate(http_request_duration_seconds_bucket{service="uds-api"}[5m])) by (le)
+      ) > 1
+    for: 5m
+    labels:
+      severity: warning
+    annotations:
+      summary: "Alta latência no uds-api"
+      description: "Latência P95 acima de 1 segundo por mais de 5 minutos."
+
+  - alert: UdsApiPodCrashLooping
+    expr: |
+      increase(kube_pod_container_status_restarts_total{pod=~"uds-api.*"}[10m]) > 3
+    for: 5m
+    labels:
+      severity: critical
+    annotations:
+      summary: "Pods do uds-api reiniciando frequentemente"
+      description: "Pods do uds-api reiniciaram mais de 3 vezes nos últimos 10 minutos."
+
+  - alert: UdsApiHighMemoryUsage
+    expr: |
+      container_memory_working_set_bytes{pod=~"uds-api.*"}
+      /
+      container_spec_memory_limit_bytes{pod=~"uds-api.*"}
+      > 0.9
+    for: 5m
+    labels:
+      severity: warning
+    annotations:
+      summary: "Alto uso de memória no uds-api"
+      description: "Uso de memória acima de 90% do limite configurado."

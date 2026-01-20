@@ -1,0 +1,65 @@
+stages:
+  - validate
+  - plan
+  - apply
+  - security
+
+variables:
+  TF_ROOT: terraform
+  TF_IN_AUTOMATION: "true"
+  TF_INPUT: "false"
+
+default:
+  image: hashicorp/terraform:1.6
+  before_script:
+    - cd $TF_ROOT
+    - terraform --version
+
+cache:
+  key: terraform
+  paths:
+    - .terraform/
+    - .terraform.lock.hcl
+
+############################################
+# Validate + FMT
+############################################
+terraform_validate:
+  stage: validate
+  script:
+    - terraform init -backend=false
+    - terraform fmt -check
+    - terraform validate
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+    - if: $CI_COMMIT_BRANCH
+
+############################################
+# Terraform Plan (Merge Requests)
+############################################
+terraform_plan:
+  stage: plan
+  script:
+    - terraform init
+    - terraform plan -out=tfplan
+  artifacts:
+    name: "terraform-plan-$CI_COMMIT_SHORT_SHA"
+    paths:
+      - terraform/tfplan
+    expire_in: 1 week
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+
+############################################
+# Terraform Apply (manual / main)
+############################################
+terraform_apply:
+  stage: apply
+  script:
+    - terraform init
+    - terraform apply -auto-approve
+  when: manual
+  rules:
+    - if: $CI_COMMIT_BRANCH == "main"
+  environment:
+    name: production

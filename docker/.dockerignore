@@ -1,0 +1,10 @@
+.git
+__pycache__/
+*.log
+*.md
+.env
+terraform/
+k8s/
+ci/
+monitoring/
+incident/

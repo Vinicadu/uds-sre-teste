@@ -1,0 +1,37 @@
+schemaVersion: '2.2'
+description: Patch e restart seguro de instâncias EC2 via AWS SSM
+parameters:
+  InstanceTagKey:
+    type: String
+    default: Role
+    description: Tag usada para seleção das instâncias
+  InstanceTagValue:
+    type: String
+    default: application
+    description: Valor da tag para seleção das instâncias
+  CanaryPercentage:
+    type: String
+    default: "10%"
+    description: Percentual inicial para execução canary
+mainSteps:
+  - name: PatchInstances
+    action: aws:runCommand
+    inputs:
+      DocumentName: AWS-RunPatchBaseline
+      Targets:
+        - Key: tag:{{ InstanceTagKey }}
+          Values:
+            - "{{ InstanceTagValue }}"
+      Parameters:
+        Operation: Install
+  - name: RestartService
+    action: aws:runCommand
+    inputs:
+      DocumentName: AWS-RunShellScript
+      Targets:
+        - Key: tag:{{ InstanceTagKey }}
+          Values:
+            - "{{ InstanceTagValue }}"
+      Parameters:
+        commands:
+          - systemctl restart application

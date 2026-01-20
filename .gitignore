@@ -1,0 +1,18 @@
+# Terraform
+.terraform/
+*.tfstate
+*.tfstate.*
+terraform.tfvars
+
+# Logs
+*.log
+
+# Docker
+.env
+
+# Sistema
+.DS_Store
+
+# IDE
+.vscode/
+.idea/
